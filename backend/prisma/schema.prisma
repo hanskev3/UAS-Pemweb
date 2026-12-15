@@ -1,0 +1,118 @@
+// Skema bersama seluruh anggota tim. Ubah lewat diskusi/PR, lalu: npx prisma migrate dev
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // ganti ke "postgresql" + DATABASE_URL jika ingin PostgreSQL
+  url      = env("DATABASE_URL")
+}
+
+// SQLite tidak mendukung enum, jadi role disimpan sebagai String: OWNER | ADMIN | KASIR
+model User {
+  id           Int           @id @default(autoincrement())
+  nama         String
+  username     String        @unique
+  passwordHash String
+  role         String        @default("KASIR")
+  aktif        Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  logs         ActivityLog[]
+  transaksi    Transaksi[]
+}
+
+model StoreSetting {
+  id            Int      @id @default(1)
+  namaToko      String   @default("Pangkalan Rafael")
+  alamat        String   @default("Jl. Tuamang No 9")
+  telepon       String?
+  pajakPersen   Float    @default(0)
+  serviceCharge Float    @default(0)
+  footerStruk   String   @default("Terima kasih telah berbelanja")
+  ukuranPrinter Int      @default(80) // 58 atau 80 (mm)
+  updatedAt     DateTime @updatedAt
+}
+
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  aksi      String // contoh: LOGIN, CREATE_USER, UPDATE_SETTING
+  entitas   String? // contoh: User, Produk
+  entitasId String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// ---- Tabel inti bersama (dilengkapi anggota 2, 3, 4) ----
+
+model Kategori {
+  id     Int      @id @default(autoincrement())
+  nama   String   @unique
+  produk Produk[]
+}
+
+model Produk {
+  id          Int      @id @default(autoincrement())
+  nama        String
+  kode        String?  @unique
+  kategoriId  Int?
+  kategori    Kategori? @relation(fields: [kategoriId], references: [id])
+  hargaModal  Int      @default(0)
+  hargaJual   Int
+  satuan      String   @default("pcs")
+  stok        Int      @default(0)
+  stokMinimum Int      @default(0)
+  foto        String?
+  aktif       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  item        TransaksiItem[]
+}
+
+model Pelanggan {
+  id        Int         @id @default(autoincrement())
+  nama      String
+  telepon   String?
+  alamat    String?
+  hutang    Int         @default(0)
+  createdAt DateTime    @default(now())
+  transaksi Transaksi[]
+}
+
+model Transaksi {
+  id          Int             @id @default(autoincrement())
+  noStruk     String          @unique
+  kasirId     Int
+  kasir       User            @relation(fields: [kasirId], references: [id])
+  pelangganId Int?
+  pelanggan   Pelanggan?      @relation(fields: [pelangganId], references: [id])
+  subtotal    Int
+  diskon      Int             @default(0)
+  pajak       Int             @default(0)
+  total       Int
+  metode      String // TUNAI | QRIS | TRANSFER | KARTU | HUTANG
+  dibayar     Int             @default(0)
+  kembalian   Int             @default(0)
+  status      String          @default("SELESAI") // SELESAI | BATAL | HOLD
+  createdAt   DateTime        @default(now())
+  item        TransaksiItem[]
+
+  @@index([createdAt])
+}
+
+model TransaksiItem {
+  id          Int       @id @default(autoincrement())
+  transaksiId Int
+  transaksi   Transaksi @relation(fields: [transaksiId], references: [id], onDelete: Cascade)
+  produkId    Int
+  produk      Produk    @relation(fields: [produkId], references: [id])
+  nama        String // snapshot nama saat transaksi
+  harga       Int
+  qty         Int
+  diskon      Int       @default(0)
+  subtotal    Int
+}

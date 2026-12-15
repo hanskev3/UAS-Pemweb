@@ -1,0 +1,331 @@
+:root {
+  --bg: #f5f6f8;
+  --kartu: #fff;
+  --teks: #1b2430;
+  --redup: #6b7685;
+  --garis: #dde1e7;
+  --utama: #1f6f5c;
+  --utama-gelap: #185a4a;
+  --bahaya: #c0392b;
+  --sisi: #17332d;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  background: var(--bg);
+  color: var(--teks);
+}
+h1,
+h2,
+h3 {
+  margin: 0 0 0.5rem;
+}
+.redup {
+  color: var(--redup);
+}
+.memuat {
+  padding: 2rem;
+  color: var(--redup);
+}
+
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+.sisi {
+  width: 230px;
+  background: var(--sisi);
+  color: #e8f1ee;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.merek {
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin-bottom: 1.5rem;
+}
+.sisi nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+.sisi nav a {
+  color: #c5d8d2;
+  text-decoration: none;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+}
+.sisi nav a:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.sisi nav a.active {
+  background: var(--utama);
+  color: #fff;
+}
+.sisi-bawah {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.profil {
+  display: flex;
+  flex-direction: column;
+}
+.profil small {
+  color: #9fbdb4;
+}
+.konten {
+  flex: 1;
+  padding: 2rem;
+  max-width: 1100px;
+}
+
+.btn {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-utama {
+  background: var(--utama);
+  color: #fff;
+}
+.btn-utama:hover:not(:disabled) {
+  background: var(--utama-gelap);
+}
+.btn-garis {
+  background: transparent;
+  border-color: var(--garis);
+  color: inherit;
+}
+.sisi .btn-garis {
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+.btn-bahaya {
+  background: transparent;
+  border-color: var(--bahaya);
+  color: var(--bahaya);
+}
+.btn-ikon {
+  background: none;
+  border: 0;
+  font-size: 1.5rem;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.9rem;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--garis);
+  border-radius: 8px;
+  background: #fff;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--utama);
+  border-color: transparent;
+}
+.form.lebar {
+  max-width: 560px;
+  background: var(--kartu);
+  padding: 1.25rem;
+  border-radius: 12px;
+  border: 1px solid var(--garis);
+}
+.dua-kolom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.galat {
+  background: #fdecea;
+  color: var(--bahaya);
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  margin-bottom: 0.9rem;
+  font-size: 0.9rem;
+}
+
+.judul-baris {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.aksi {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.aksi.kanan {
+  justify-content: flex-end;
+}
+.jarak {
+  margin-top: 1rem;
+}
+.tabel-wadah {
+  background: var(--kartu);
+  border: 1px solid var(--garis);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+.tabel {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tabel th,
+.tabel td {
+  text-align: left;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--garis);
+  font-size: 0.92rem;
+}
+.tabel th {
+  background: #fafbfc;
+  color: var(--redup);
+  font-weight: 600;
+}
+.tabel tr:last-child td {
+  border-bottom: 0;
+}
+.kosong {
+  text-align: center !important;
+  color: var(--redup);
+  padding: 2rem !important;
+}
+.lencana {
+  padding: 0.15rem 0.55rem;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #e8ecef;
+}
+.role-OWNER {
+  background: #fde9c9;
+}
+.role-ADMIN {
+  background: #d9e8fb;
+}
+.role-KASIR {
+  background: #dcf1e6;
+}
+
+.modal-latar {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 25, 35, 0.5);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 20;
+}
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.25rem;
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-kepala {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.toast-wadah {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 30;
+}
+.toast {
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+.toast-ok {
+  background: var(--utama);
+}
+.toast-galat {
+  background: var(--bahaya);
+}
+
+.login-latar {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #17332d, #1f6f5c);
+  padding: 1rem;
+}
+.login-kartu {
+  background: #fff;
+  width: 100%;
+  max-width: 360px;
+  padding: 1.75rem;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+}
+.login-kartu h1 {
+  font-size: 1.4rem;
+}
+.login-kartu .redup {
+  margin: 0 0 1.25rem;
+}
+
+@media (max-width: 720px) {
+  .layout {
+    flex-direction: column;
+  }
+  .sisi {
+    width: 100%;
+    height: auto;
+    position: static;
+  }
+  .sisi nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .konten {
+    padding: 1rem;
+  }
+  .dua-kolom {
+    grid-template-columns: 1fr;
+  }
+}

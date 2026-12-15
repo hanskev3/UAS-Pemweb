@@ -1,0 +1,33 @@
+// Klien API bersama. Semua anggota memakai fungsi ini: api.get('/produk'), api.post('/produk', data)
+const KUNCI_TOKEN = 'kasir_token';
+
+export const getToken = () => localStorage.getItem(KUNCI_TOKEN);
+export const setToken = (t) =>
+  t ? localStorage.setItem(KUNCI_TOKEN, t) : localStorage.removeItem(KUNCI_TOKEN);
+
+async function request(method, path, body) {
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(getToken() && { Authorization: `Bearer ${getToken()}` }),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && path !== '/auth/login') {
+      setToken(null);
+      window.dispatchEvent(new Event('sesi-berakhir'));
+    }
+    throw new Error(data.pesan || 'Terjadi kesalahan');
+  }
+  return data;
+}
+
+export const api = {
+  get: (p) => request('GET', p),
+  post: (p, b) => request('POST', p, b),
+  put: (p, b) => request('PUT', p, b),
+  delete: (p) => request('DELETE', p),
+};
