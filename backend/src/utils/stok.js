@@ -1,9 +1,31 @@
 const HttpError = require('./httpError');
 
-// Titik sambung untuk anggota 3 (Produk & Stok): isi fungsi ini untuk mencatat riwayat
-// pergerakan stok. jenis: PENJUALAN | BATAL | RETUR, ref: no struk / no retur.
+// Titik sambung untuk anggota 3 (Produk & Stok): otomatis mencatat riwayat
+// pergerakan stok saat PENJUALAN | BATAL | RETUR dari kasir.
 const hook = {
-  async setelahUbah(_tx, _info) {},
+  async setelahUbah(tx, { produkId, delta, jenis, ref }) {
+    if (!tx?.pergerakanStok) return;
+    const produk = await tx.produk.findUnique({
+      where: { id: produkId },
+      select: { stok: true },
+    });
+    if (!produk) return;
+
+    const stokSesudah = produk.stok;
+    const stokSebelum = stokSesudah - delta;
+
+    await tx.pergerakanStok.create({
+      data: {
+        produkId,
+        tipe: jenis,
+        qty: delta,
+        stokSebelum,
+        stokSesudah,
+        noFaktur: ref || null,
+        catatan: ref ? `${jenis} (${ref})` : jenis,
+      },
+    });
+  },
 };
 
 // Pengurangan atomik: gagal bila stok tidak cukup (mencegah stok minus saat dua kasir menjual bersamaan)
