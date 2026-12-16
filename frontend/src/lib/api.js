@@ -25,9 +25,29 @@ async function request(method, path, body) {
   return data;
 }
 
+async function upload(path, formData) {
+  const res = await fetch(`/api${path}`, {
+    method: 'POST',
+    headers: {
+      ...(getToken() && { Authorization: `Bearer ${getToken()}` }),
+    },
+    body: formData,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) {
+      setToken(null);
+      window.dispatchEvent(new Event('sesi-berakhir'));
+    }
+    throw new Error(data.pesan || 'Gagal mengunggah file');
+  }
+  return data;
+}
+
 export const api = {
   get: (p) => request('GET', p),
   post: (p, b) => request('POST', p, b),
   put: (p, b) => request('PUT', p, b),
   delete: (p) => request('DELETE', p),
+  upload,
 };
