@@ -10,18 +10,19 @@ datasource db {
 
 // SQLite tidak mendukung enum, jadi role disimpan sebagai String: OWNER | ADMIN | KASIR
 model User {
-  id           Int           @id @default(autoincrement())
-  nama         String
-  username     String        @unique
-  passwordHash String
-  role         String        @default("KASIR")
-  aktif        Boolean       @default(true)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  logs         ActivityLog[]
-  transaksi    Transaksi[]
-  retur        Retur[]
-  parkir       Parkir[]
+  id             Int              @id @default(autoincrement())
+  nama           String
+  username       String           @unique
+  passwordHash   String
+  role           String           @default("KASIR")
+  aktif          Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  logs           ActivityLog[]
+  transaksi      Transaksi[]
+  retur          Retur[]
+  parkir         Parkir[]
+  pergerakanStok PergerakanStok[] 
 }
 
 model StoreSetting {
@@ -58,21 +59,26 @@ model Kategori {
 }
 
 model Produk {
-  id          Int      @id @default(autoincrement())
-  nama        String
-  kode        String?  @unique
-  kategoriId  Int?
-  kategori    Kategori? @relation(fields: [kategoriId], references: [id])
-  hargaModal  Int      @default(0)
-  hargaJual   Int
-  satuan      String   @default("pcs")
-  stok        Int      @default(0)
-  stokMinimum Int      @default(0)
-  foto        String?
-  aktif       Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  item        TransaksiItem[]
+  id             Int              @id @default(autoincrement())
+  nama           String
+  kode           String?          @unique
+  kategoriId     Int?
+  kategori       Kategori?        @relation(fields: [kategoriId], references: [id])
+  hargaModal     Int              @default(0)
+  hargaJual      Int
+  satuan         String           @default("pcs")
+  stok           Int              @default(0)
+  stokMinimum    Int              @default(0)
+  foto           String?
+  aktif          Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  item           TransaksiItem[]
+  varian         ProdukVarian[]   
+  hargaGrosir    HargaGrosir[]    
+  pergerakanStok PergerakanStok[] 
+  paketItem      PaketItem[]      
+  promo          Promo[]          
 }
 
 model Pelanggan {
@@ -183,4 +189,108 @@ model Parkir {
   kasir     User     @relation(fields: [kasirId], references: [id])
   data      String // JSON: { pelangganId, diskon, items: [{ produkId, qty, diskon }] }
   createdAt DateTime @default(now())
+}
+
+// ---- Tabel Produk, Varian, Grosir, Stok, Supplier, Paket & Promo (Anggota 3) ----
+
+// Varian & multi-satuan sembako/grosir (contoh: Beras satuan dasar kg -> varian 1 Ons konversi 0.1, 1 Karung konversi 25; Mie satuan pcs -> 1 Dus konversi 40)
+model ProdukVarian {
+  id         Int     @id @default(autoincrement())
+  produkId   Int
+  produk     Produk  @relation(fields: [produkId], references: [id], onDelete: Cascade)
+  nama       String // contoh: "1 Dus (40 pcs)", "1/2 Kg", "Karung 25 Kg"
+  kode       String? @unique // barcode khusus per dus/varian (opsional)
+  satuan     String // contoh: "pcs", "ons", "kg", "lusin", "dus", "karung"
+  konversi   Float   @default(1) // isi dalam satuan dasar produk
+  hargaModal Int     @default(0)
+  hargaJual  Int
+  aktif      Boolean @default(true)
+}
+
+// Harga grosir bertingkat (contoh: beli >= 5 pcs Rp 3.300, beli >= 20 pcs Rp 3.100)
+model HargaGrosir {
+  id       Int    @id @default(autoincrement())
+  produkId Int
+  produk   Produk @relation(fields: [produkId], references: [id], onDelete: Cascade)
+  minQty   Int
+  harga    Int
+
+  @@unique([produkId, minQty])
+}
+
+// Daftar agen / distributor / supplier sembako
+model Supplier {
+  id             Int              @id @default(autoincrement())
+  nama           String
+  kontak         String? // nama sales / PIC (opsional)
+  telepon        String?
+  alamat         String?
+  catatan        String?
+  aktif          Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  pergerakanStok PergerakanStok[]
+}
+
+// Riwayat semua pergerakan stok: stok masuk dari supplier, stok keluar (rusak/expired), stok opname
+model PergerakanStok {
+  id          Int       @id @default(autoincrement())
+  produkId    Int
+  produk      Produk    @relation(fields: [produkId], references: [id])
+  tipe        String // MASUK | KELUAR | OPNAME | PENJUALAN | RETUR
+  qty         Int // perubahan stok (positif jika bertambah, negatif jika berkurang)
+  stokSebelum Int
+  stokSesudah Int
+  hargaBeli   Int? // harga modal saat kulakan dari supplier (opsional)
+  noFaktur    String? // nomor nota/faktur dari supplier (opsional)
+  supplierId  Int?
+  supplier    Supplier? @relation(fields: [supplierId], references: [id])
+  userId      Int?
+  user        User?     @relation(fields: [userId], references: [id])
+  catatan     String?
+  createdAt   DateTime  @default(now())
+
+  @@index([produkId, createdAt])
+  @@index([createdAt])
+}
+
+// Paket / bundling (contoh: "Paket Sembako Hemat" = Beras 5kg + Minyak 1L + Gula 1kg)
+model Paket {
+  id        Int         @id @default(autoincrement())
+  nama      String
+  kode      String?     @unique
+  deskripsi String?
+  harga     Int
+  aktif     Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  item      PaketItem[]
+}
+
+model PaketItem {
+  id       Int    @id @default(autoincrement())
+  paketId  Int
+  paket    Paket  @relation(fields: [paketId], references: [id], onDelete: Cascade)
+  produkId Int
+  produk   Produk @relation(fields: [produkId], references: [id])
+  qty      Int
+
+  @@unique([paketId, produkId])
+}
+
+// Promo: diskon % atau beli X gratis Y (contoh: Beli 1 Gratis 1, Diskon 10%)
+model Promo {
+  id           Int       @id @default(autoincrement())
+  nama         String
+  tipe         String // DISKON_PERSEN | BELI_GRATIS
+  produkId     Int? // null = berlaku umum, isi produkId = khusus produk tertentu
+  produk       Produk?   @relation(fields: [produkId], references: [id])
+  diskonPersen Float? // diisi jika tipe = DISKON_PERSEN (contoh: 10)
+  minBeli      Int? // diisi jika tipe = BELI_GRATIS (contoh: 1)
+  gratisQty    Int? // diisi jika tipe = BELI_GRATIS (contoh: 1)
+  mulaiAt      DateTime?
+  berakhirAt   DateTime?
+  aktif        Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
