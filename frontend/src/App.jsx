@@ -16,6 +16,8 @@ import Pelanggan from './pages/Pelanggan.jsx';
 import Hutang from './pages/Hutang.jsx';
 import Shift from './pages/Shift.jsx';
 import Kas from './pages/Kas.jsx';
+import Laporan from './pages/Laporan.jsx';
+import AsistenAI from './pages/AsistenAI.jsx';
 
 function Terlindungi({ role, children }) {
   const { user, memuat, punyaRole } = useAuth();
@@ -47,6 +49,15 @@ export default function App() {
         <Route path="kas" element={<Kas />} />
         <Route path="produk" element={<Produk />} />
         <Route path="stok" element={<Stok />} />
+        <Route
+          path="laporan"
+          element={
+            <Terlindungi role={staf}>
+              <Laporan />
+            </Terlindungi>
+          }
+        />
+        <Route path="ai" element={<AsistenAI />} />
         <Route
           path="supplier"
           element={

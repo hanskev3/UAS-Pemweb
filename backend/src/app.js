@@ -34,6 +34,9 @@ app.use('/api/produk', require('./routes/produk'));
 app.use('/api/stok', require('./routes/stok'));
 app.use('/api/paket', require('./routes/paket'));
 app.use('/api/promo', require('./routes/promo'));
+app.use('/api/laporan', require('./routes/laporan'));
+app.use('/api/sync', require('./routes/sync'));
+app.use('/api/ai', require('./routes/ai'));
 // Anggota lain: tambahkan router di sini, contoh:
 // app.use('/api/produk', require('./routes/produk'));
 

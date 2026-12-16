@@ -44,10 +44,38 @@ async function upload(path, formData) {
   return data;
 }
 
+// Tambahkan fungsi ini di atas `export const api = ...`
+async function download(path, namaFile) {
+  const res = await fetch(`/api${path}`, {
+    method: 'GET',
+    headers: {
+      ...(getToken() && { Authorization: `Bearer ${getToken()}` }),
+    },
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      setToken(null);
+      window.dispatchEvent(new Event('sesi-berakhir'));
+    }
+    throw new Error(data.pesan || 'Gagal mengunduh berkas');
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = namaFile;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const api = {
   get: (p) => request('GET', p),
   post: (p, b) => request('POST', p, b),
   put: (p, b) => request('PUT', p, b),
   delete: (p) => request('DELETE', p),
   upload,
+  download,
 };
