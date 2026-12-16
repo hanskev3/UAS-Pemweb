@@ -22,7 +22,10 @@ model User {
   transaksi      Transaksi[]
   retur          Retur[]
   parkir         Parkir[]
-  pergerakanStok PergerakanStok[] 
+  pergerakanStok PergerakanStok[]
+  cicilanHutang  CicilanHutang[]
+  shiftKas       ShiftKas[]
+  mutasiKas      MutasiKas[]
 }
 
 model StoreSetting {
@@ -86,9 +89,15 @@ model Pelanggan {
   nama      String
   telepon   String?
   alamat    String?
-  hutang    Int         @default(0)
-  createdAt DateTime    @default(now())
-  transaksi Transaksi[]
+  hutang     Int              @default(0)
+  isMember   Boolean          @default(false)
+  poin       Int              @default(0)
+  kodeMember String?          @unique
+  aktif      Boolean          @default(true)
+  createdAt  DateTime         @default(now())
+  transaksi  Transaksi[]
+  cicilan    CicilanHutang[]
+  voucher    Voucher[]
 }
 
 // Aturan angka (dihitung server, bukan klien):
@@ -105,6 +114,8 @@ model Transaksi {
   kasir          User            @relation(fields: [kasirId], references: [id])
   pelangganId    Int?
   pelanggan      Pelanggan?      @relation(fields: [pelangganId], references: [id])
+  shiftKasId     Int?
+  shiftKas       ShiftKas?       @relation(fields: [shiftKasId], references: [id])
   subtotal       Int
   diskon         Int             @default(0)
   serviceCharge  Int             @default(0)
@@ -114,6 +125,7 @@ model Transaksi {
   dibayar        Int             @default(0)
   kembalian      Int             @default(0)
   hutang         Int             @default(0)
+  poinDidapat    Int             @default(0)
   jatuhTempo     DateTime?
   catatan        String?
   status         String          @default("SELESAI") // SELESAI | BATAL
@@ -124,8 +136,10 @@ model Transaksi {
   item           TransaksiItem[]
   pembayaran     Pembayaran[]
   retur          Retur[]
+  cicilan        CicilanHutang[]
 
   @@index([createdAt])
+  @@index([shiftKasId])
 }
 
 model TransaksiItem {
@@ -293,4 +307,69 @@ model Promo {
   aktif        Boolean   @default(true)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+}
+
+// ---- Modul Anggota 4: Pelanggan, Hutang, Shift dan Kas ----
+model CicilanHutang {
+  id           Int       @id @default(autoincrement())
+  pelangganId  Int
+  pelanggan    Pelanggan @relation(fields: [pelangganId], references: [id])
+  transaksiId  Int
+  transaksi    Transaksi @relation(fields: [transaksiId], references: [id])
+  jumlah       Int
+  metode       String    @default("TUNAI")
+  shiftKasId   Int?
+  shiftKas     ShiftKas? @relation(fields: [shiftKasId], references: [id])
+  catatan      String?
+  userId       Int
+  user         User      @relation(fields: [userId], references: [id])
+  createdAt    DateTime  @default(now())
+  @@index([pelangganId, createdAt])
+  @@index([transaksiId, createdAt])
+  @@index([shiftKasId])
+}
+
+model Voucher {
+  id            Int       @id @default(autoincrement())
+  pelangganId   Int
+  pelanggan     Pelanggan @relation(fields: [pelangganId], references: [id], onDelete: Cascade)
+  kode          String    @unique
+  nama          String
+  nilai         Int       @default(0)
+  berlakuSampai DateTime?
+  status        String    @default("AKTIF")
+  createdAt     DateTime  @default(now())
+  @@index([pelangganId, status])
+}
+
+model ShiftKas {
+  id            Int          @id @default(autoincrement())
+  userId        Int
+  user          User         @relation(fields: [userId], references: [id])
+  kasAwal       Int
+  kasSeharusnya Int          @default(0)
+  kasAktual     Int?
+  selisih       Int?
+  catatan       String?
+  dibukaAt      DateTime     @default(now())
+  ditutupAt     DateTime?
+  status        String       @default("BUKA")
+  transaksi     Transaksi[]
+  mutasi        MutasiKas[]
+  cicilan       CicilanHutang[]
+  @@index([status, dibukaAt])
+}
+
+model MutasiKas {
+  id         Int      @id @default(autoincrement())
+  shiftId    Int
+  shift      ShiftKas @relation(fields: [shiftId], references: [id])
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id])
+  tipe       String   // MASUK | KELUAR
+  jumlah     Int
+  kategori   String
+  keterangan String?
+  createdAt  DateTime @default(now())
+  @@index([shiftId, createdAt])
 }

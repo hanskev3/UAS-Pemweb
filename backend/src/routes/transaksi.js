@@ -142,6 +142,13 @@ router.post(
             pembayaran: b.pembayaran,
             adaPelanggan: Boolean(pelanggan),
           });
+          const shiftAktif = await tx.shiftKas.findFirst({
+            where: { userId: req.user.id, status: 'BUKA' },
+          });
+          if (bayar.rincian.some((p) => p.metode === 'TUNAI') && !shiftAktif) {
+            throw new HttpError(400, 'Buka shift kas terlebih dahulu sebelum menerima pembayaran tunai');
+          }
+          const poinDidapat = pelanggan?.isMember ? Math.floor(hit.total / 10000) : 0;
 
           const awalan = `INV-${kunciTanggal()}-`;
           const urutan = await tx.transaksi.count({ where: { noStruk: { startsWith: awalan } } });
@@ -153,6 +160,8 @@ router.post(
               clientId: b.clientId ?? null,
               kasirId: req.user.id,
               pelangganId: pelanggan?.id ?? null,
+              shiftKasId: shiftAktif?.id ?? null,
+              poinDidapat,
               subtotal: hit.subtotal,
               diskon: hit.diskon,
               serviceCharge: hit.serviceCharge,
@@ -188,11 +197,11 @@ router.post(
               ref: noStruk,
             });
           }
-          if (bayar.hutang > 0) {
-            await tx.pelanggan.update({
-              where: { id: pelanggan.id },
-              data: { hutang: { increment: bayar.hutang } },
-            });
+          if (pelanggan && (bayar.hutang > 0 || poinDidapat > 0)) {
+            const perubahan = {};
+            if (bayar.hutang > 0) perubahan.hutang = { increment: bayar.hutang };
+            if (poinDidapat > 0) perubahan.poin = { increment: poinDidapat };
+            await tx.pelanggan.update({ where: { id: pelanggan.id }, data: perubahan });
           }
           if (b.parkirId) {
             await tx.parkir.deleteMany({ where: { id: b.parkirId, kasirId: req.user.id } });
@@ -288,6 +297,10 @@ router.post(
       if (adaRetur > 0) {
         throw new HttpError(400, 'Transaksi sudah pernah diretur dan tidak bisa dibatalkan');
       }
+      const adaCicilan = await tx.cicilanHutang.count({ where: { transaksiId: id } });
+      if (adaCicilan > 0) {
+        throw new HttpError(400, 'Transaksi sudah menerima cicilan dan tidak bisa dibatalkan');
+      }
 
       for (const it of trx.item) {
         await kembalikanStok(tx, {
@@ -297,14 +310,13 @@ router.post(
           ref: trx.noStruk,
         });
       }
-      if (trx.hutang > 0 && trx.pelangganId) {
+      if (trx.pelangganId && (trx.hutang > 0 || trx.poinDidapat > 0)) {
         const p = await tx.pelanggan.findUnique({ where: { id: trx.pelangganId } });
-        const kurang = Math.min(trx.hutang, p ? p.hutang : 0);
-        if (kurang > 0) {
-          await tx.pelanggan.update({
-            where: { id: p.id },
-            data: { hutang: { decrement: kurang } },
-          });
+        if (p) {
+          const perubahan = {};
+          if (trx.hutang > 0) perubahan.hutang = { decrement: Math.min(trx.hutang, p.hutang) };
+          if (trx.poinDidapat > 0) perubahan.poin = { decrement: Math.min(trx.poinDidapat, p.poin) };
+          await tx.pelanggan.update({ where: { id: p.id }, data: perubahan });
         }
       }
       return tx.transaksi.update({
@@ -338,7 +350,7 @@ router.post(
     const hasil = await prisma.$transaction(async (tx) => {
       const trx = await tx.transaksi.findUnique({
         where: { id },
-        include: { item: true, retur: { include: { item: true } } },
+        include: { item: true, retur: { include: { item: true } }, cicilan: true },
       });
       if (!trx) throw new HttpError(404, 'Transaksi tidak ditemukan');
       cekAkses(req, trx);
@@ -360,7 +372,7 @@ router.post(
         totalSudahRetur,
       });
 
-      const sisaHutangTransaksi = trx.hutang - trx.retur.reduce((a, r) => a + r.potongHutang, 0);
+      const sisaHutangTransaksi = trx.hutang - trx.retur.reduce((a, r) => a + r.potongHutang, 0) - trx.cicilan.reduce((a, c) => a + c.jumlah, 0);
       const pelanggan = trx.pelangganId
         ? await tx.pelanggan.findUnique({ where: { id: trx.pelangganId } })
         : null;
@@ -404,11 +416,19 @@ router.post(
           ref: noRetur,
         });
       }
-      if (potongHutang > 0) {
-        await tx.pelanggan.update({
-          where: { id: pelanggan.id },
-          data: { hutang: { decrement: potongHutang } },
-        });
+      if (pelanggan) {
+        const perubahan = {};
+        if (potongHutang > 0) perubahan.hutang = { decrement: potongHutang };
+        if (trx.poinDidapat > 0) {
+          const totalReturSebelumnya = trx.retur.reduce((a, r) => a + r.total, 0);
+          const poinSebelum = Math.floor(Math.max(0, trx.total - totalReturSebelumnya) / 10000);
+          const poinSesudah = Math.floor(Math.max(0, trx.total - totalReturSebelumnya - total) / 10000);
+          const kurangPoin = Math.min(trx.poinDidapat, Math.max(0, poinSebelum - poinSesudah), pelanggan.poin);
+          if (kurangPoin > 0) perubahan.poin = { decrement: kurangPoin };
+        }
+        if (Object.keys(perubahan).length > 0) {
+          await tx.pelanggan.update({ where: { id: pelanggan.id }, data: perubahan });
+        }
       }
       return retur;
     });
