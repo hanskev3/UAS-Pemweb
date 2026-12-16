@@ -20,6 +20,8 @@ model User {
   updatedAt    DateTime      @updatedAt
   logs         ActivityLog[]
   transaksi    Transaksi[]
+  retur        Retur[]
+  parkir       Parkir[]
 }
 
 model StoreSetting {
@@ -83,23 +85,39 @@ model Pelanggan {
   transaksi Transaksi[]
 }
 
+// Aturan angka (dihitung server, bukan klien):
+//   subtotal = jumlah subtotal item (sudah dikurangi diskon item)
+//   diskon   = diskon tingkat transaksi (Rp)
+//   total    = subtotal - diskon + serviceCharge + pajak
+//   dibayar  = uang diterima dari pembeli di luar hutang (kotor, termasuk tunai yang dikembalikan)
+//   hutang   = bagian total yang dihutang pelanggan
 model Transaksi {
-  id          Int             @id @default(autoincrement())
-  noStruk     String          @unique
-  kasirId     Int
-  kasir       User            @relation(fields: [kasirId], references: [id])
-  pelangganId Int?
-  pelanggan   Pelanggan?      @relation(fields: [pelangganId], references: [id])
-  subtotal    Int
-  diskon      Int             @default(0)
-  pajak       Int             @default(0)
-  total       Int
-  metode      String // TUNAI | QRIS | TRANSFER | KARTU | HUTANG
-  dibayar     Int             @default(0)
-  kembalian   Int             @default(0)
-  status      String          @default("SELESAI") // SELESAI | BATAL | HOLD
-  createdAt   DateTime        @default(now())
-  item        TransaksiItem[]
+  id             Int             @id @default(autoincrement())
+  noStruk        String          @unique
+  clientId       String?         @unique // id dari perangkat (offline sync), mencegah transaksi ganda
+  kasirId        Int
+  kasir          User            @relation(fields: [kasirId], references: [id])
+  pelangganId    Int?
+  pelanggan      Pelanggan?      @relation(fields: [pelangganId], references: [id])
+  subtotal       Int
+  diskon         Int             @default(0)
+  serviceCharge  Int             @default(0)
+  pajak          Int             @default(0)
+  total          Int
+  metode         String // TUNAI | QRIS | TRANSFER | KARTU | HUTANG | SPLIT
+  dibayar        Int             @default(0)
+  kembalian      Int             @default(0)
+  hutang         Int             @default(0)
+  jatuhTempo     DateTime?
+  catatan        String?
+  status         String          @default("SELESAI") // SELESAI | BATAL
+  alasanBatal    String?
+  dibatalkanAt   DateTime?
+  dibatalkanOleh Int?
+  createdAt      DateTime        @default(now())
+  item           TransaksiItem[]
+  pembayaran     Pembayaran[]
+  retur          Retur[]
 
   @@index([createdAt])
 }
@@ -115,4 +133,54 @@ model TransaksiItem {
   qty         Int
   diskon      Int       @default(0)
   subtotal    Int
+  returItem   ReturItem[]
+}
+
+// Satu baris per metode bayar (split payment = beberapa baris).
+// jumlah = nilai bersih yang masuk (tunai sudah dikurangi kembalian). HUTANG tidak dicatat di sini.
+model Pembayaran {
+  id          Int       @id @default(autoincrement())
+  transaksiId Int
+  transaksi   Transaksi @relation(fields: [transaksiId], references: [id], onDelete: Cascade)
+  metode      String // TUNAI | QRIS | TRANSFER | KARTU
+  jumlah      Int
+}
+
+model Retur {
+  id           Int         @id @default(autoincrement())
+  noRetur      String      @unique
+  transaksiId  Int
+  transaksi    Transaksi   @relation(fields: [transaksiId], references: [id])
+  kasirId      Int
+  kasir        User        @relation(fields: [kasirId], references: [id])
+  total        Int // nilai barang yang diretur
+  potongHutang Int         @default(0) // bagian yang mengurangi hutang pelanggan
+  refund       Int         @default(0) // bagian yang dikembalikan ke pembeli (total - potongHutang)
+  alasan       String?
+  createdAt    DateTime    @default(now())
+  item         ReturItem[]
+
+  @@index([transaksiId])
+}
+
+model ReturItem {
+  id              Int           @id @default(autoincrement())
+  returId         Int
+  retur           Retur         @relation(fields: [returId], references: [id], onDelete: Cascade)
+  transaksiItemId Int
+  transaksiItem   TransaksiItem @relation(fields: [transaksiItemId], references: [id])
+  produkId        Int
+  nama            String
+  qty             Int
+  nilai           Int
+}
+
+// Transaksi yang diparkir (hold). Isi keranjang disimpan sebagai JSON; tidak mengurangi stok.
+model Parkir {
+  id        Int      @id @default(autoincrement())
+  nama      String?
+  kasirId   Int
+  kasir     User     @relation(fields: [kasirId], references: [id])
+  data      String // JSON: { pelangganId, diskon, items: [{ produkId, qty, diskon }] }
+  createdAt DateTime @default(now())
 }

@@ -5,6 +5,8 @@ import { Tombol } from './ui.jsx';
 // Anggota lain: tambahkan menu di sini. "role" membatasi siapa yang melihat menu.
 export const MENU = [
   { ke: '/', label: 'Beranda', role: ['OWNER', 'ADMIN', 'KASIR'] },
+  { ke: '/kasir', label: 'Kasir', role: ['OWNER', 'ADMIN', 'KASIR'] },
+  { ke: '/riwayat', label: 'Riwayat Transaksi', role: ['OWNER', 'ADMIN', 'KASIR'] },
   { ke: '/pengguna', label: 'Pengguna', role: ['OWNER', 'ADMIN'] },
   { ke: '/pengaturan', label: 'Pengaturan Toko', role: ['OWNER', 'ADMIN'] },
   { ke: '/log', label: 'Log Aktivitas', role: ['OWNER', 'ADMIN'] },

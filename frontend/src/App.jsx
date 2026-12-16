@@ -6,6 +6,8 @@ import Beranda from './pages/Beranda.jsx';
 import Pengguna from './pages/Pengguna.jsx';
 import Pengaturan from './pages/Pengaturan.jsx';
 import Log from './pages/Log.jsx';
+import Kasir from './pages/Kasir.jsx';
+import Riwayat from './pages/Riwayat.jsx';
 
 function Terlindungi({ role, children }) {
   const { user, memuat, punyaRole } = useAuth();
@@ -29,6 +31,8 @@ export default function App() {
         }
       >
         <Route index element={<Beranda />} />
+        <Route path="kasir" element={<Kasir />} />
+        <Route path="riwayat" element={<Riwayat />} />
         <Route
           path="pengguna"
           element={

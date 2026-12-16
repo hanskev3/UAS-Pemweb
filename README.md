@@ -35,5 +35,23 @@ Akun awal (dari seed): `owner/owner123`, `admin/admin123`, `kasir/kasir123`. Gan
 |PUT|/api/settings|OWNER, ADMIN|
 |GET|/api/logs|OWNER, ADMIN|
 
-## 
+##
+
+## Endpoint Kasir & Transaksi (Anggota 2)
+
+|Method|Path|Akses|
+|-|-|-|
+|GET|/api/kasir/katalog|login (produk aktif, kategori, id favorit = terlaris 30 hari)|
+|GET|/api/kasir/pelanggan?q=|login (pencarian ringkas untuk transaksi hutang)|
+|POST|/api/transaksi|login. Body: `items[{produkId,qty,diskon}]`, `diskon`, `pembayaran[{metode,jumlah}]`, `pelangganId?`, `jatuhTempo?`, `clientId?`, `parkirId?`|
+|GET|/api/transaksi?dari=&sampai=&status=&q=|login (KASIR hanya melihat transaksinya sendiri)|
+|GET|/api/transaksi/:id|login (detail + pembayaran + retur)|
+|POST|/api/transaksi/:id/batal|OWNER, ADMIN (stok kembali, hutang disesuaikan)|
+|POST|/api/transaksi/:id/retur|login (stok kembali; hutang dipotong lebih dulu, sisanya refund)|
+|GET/POST|/api/parkir|login (hold transaksi, tidak mengurangi stok)|
+|DELETE|/api/parkir/:id|pemilik parkir / OWNER / ADMIN|
+
+Aturan: harga selalu dari database; total, pajak, kembalian dihitung server. Metode bayar: TUNAI, QRIS, TRANSFER, KARTU, HUTANG (boleh digabung = split payment; kelebihan bayar hanya dari tunai). `clientId` membuat pengiriman ulang (offline sync/klik ganda) tidak menggandakan transaksi.
+
+Titik sambung untuk anggota lain: `backend/src/utils/stok.js` (`hook.setelahUbah` untuk riwayat stok, anggota 3), `backend/src/utils/harga.js` (harga grosir/promo, anggota 3). Uji logika hitung: `npm test` di `backend/`.
 

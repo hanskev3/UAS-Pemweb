@@ -18,6 +18,9 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/settings', require('./routes/settings'));
 app.use('/api/logs', require('./routes/logs'));
+app.use('/api/kasir', require('./routes/kasir'));
+app.use('/api/transaksi', require('./routes/transaksi'));
+app.use('/api/parkir', require('./routes/parkir'));
 // Anggota lain: tambahkan router di sini, contoh:
 // app.use('/api/produk', require('./routes/produk'));
 
