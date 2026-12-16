@@ -987,3 +987,41 @@ button.parkir-baris {
   .filter-bar { align-items: stretch; flex-direction: column; }
   .detail-pelanggan-kepala { flex-direction: column; }
 }
+
+/* Perbaikan sidebar agar profil & tombol Keluar tidak terhimpit saat menu banyak */
+@media (min-width: 769px) {
+  .sisi {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .sisi .merek {
+    flex-shrink: 0;
+  }
+
+  .sisi nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  }
+
+  .sisi nav a {
+    padding: 7px 12px;
+    font-size: 14px;
+  }
+
+  .sisi-bawah {
+    flex-shrink: 0;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+  }
+}
