@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { rupiah } from '../lib/format.js';
 import { hitungKeranjang } from '../lib/hitung.js';
@@ -18,6 +19,7 @@ export default function Kasir() {
 
   const [katalog, setKatalog] = useState({ produk: [], kategori: [], favorit: [] });
   const [setting, setSetting] = useState(null);
+  const [shiftAktif, setShiftAktif] = useState(undefined);
   const [parkiran, setParkiran] = useState([]);
 
   const [cari, setCari] = useState('');
@@ -49,6 +51,7 @@ export default function Kasir() {
   useEffect(() => {
     muatKatalog();
     muatParkir();
+    api.get('/shift/aktif').then(setShiftAktif).catch(() => setShiftAktif(null));
     api
       .get('/settings')
       .then(setSetting)
@@ -213,6 +216,8 @@ export default function Kasir() {
   ];
 
   return (
+    <>
+    {shiftAktif === null && <div className="peringatan-hutang">Belum ada shift kas aktif. Buka <Link to="/shift">Shift Kas</Link> sebelum menerima pembayaran tunai.</div>}
     <div className="kasir">
       <section className="kasir-katalog">
         <input
@@ -431,6 +436,7 @@ export default function Kasir() {
         />
       )}
     </div>
+    </>
   );
 }
 

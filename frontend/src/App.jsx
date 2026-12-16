@@ -12,6 +12,10 @@ import Produk from './pages/Produk.jsx';
 import Stok from './pages/Stok.jsx';
 import Supplier from './pages/Supplier.jsx';
 import PromoPaket from './pages/PromoPaket.jsx';
+import Pelanggan from './pages/Pelanggan.jsx';
+import Hutang from './pages/Hutang.jsx';
+import Shift from './pages/Shift.jsx';
+import Kas from './pages/Kas.jsx';
 
 function Terlindungi({ role, children }) {
   const { user, memuat, punyaRole } = useAuth();
@@ -37,6 +41,10 @@ export default function App() {
         <Route index element={<Beranda />} />
         <Route path="kasir" element={<Kasir />} />
         <Route path="riwayat" element={<Riwayat />} />
+        <Route path="pelanggan" element={<Pelanggan />} />
+        <Route path="hutang" element={<Hutang />} />
+        <Route path="shift" element={<Shift />} />
+        <Route path="kas" element={<Kas />} />
         <Route path="produk" element={<Produk />} />
         <Route path="stok" element={<Stok />} />
         <Route

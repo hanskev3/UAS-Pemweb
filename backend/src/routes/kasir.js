@@ -46,8 +46,8 @@ router.get(
   asyncHandler(async (req, res) => {
     const q = String(req.query.q || '').trim();
     const data = await prisma.pelanggan.findMany({
-      where: q ? { OR: [{ nama: { contains: q } }, { telepon: { contains: q } }] } : {},
-      select: { id: true, nama: true, telepon: true, hutang: true },
+      where: { aktif: true, ...(q ? { OR: [{ nama: { contains: q } }, { telepon: { contains: q } }] } : {}) },
+      select: { id: true, nama: true, telepon: true, hutang: true, isMember: true, poin: true, kodeMember: true },
       orderBy: { nama: 'asc' },
       take: 20,
     });

@@ -6,8 +6,7 @@ export default function Beranda() {
     <>
       <h2>Selamat datang, {user.nama}</h2>
       <p className="redup">
-        Menu di samping menyesuaikan role Anda ({user.role}). Halaman kasir, produk, pelanggan, dan
-        laporan akan ditambahkan oleh anggota tim lain.
+        Menu di samping menyesuaikan role Anda ({user.role}). Gunakan menu Pelanggan & Member, Hutang Pelanggan, Shift Kas, dan Kas Masuk/Keluar untuk mengelola pelanggan serta rekonsiliasi kas harian.
       </p>
     </>
   );
