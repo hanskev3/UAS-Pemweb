@@ -6,7 +6,6 @@ const path = require('path');
 const env = require('./config/env');
 const { notFound, errorHandler } = require('./middleware/error');
 
-
 const app = express();
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -34,8 +33,10 @@ app.use('/api/produk', require('./routes/produk'));
 app.use('/api/stok', require('./routes/stok'));
 app.use('/api/paket', require('./routes/paket'));
 app.use('/api/promo', require('./routes/promo'));
-// Anggota lain: tambahkan router di sini, contoh:
-// app.use('/api/produk', require('./routes/produk'));
+app.use('/api/laporan', require('./routes/laporan'));
+app.use('/api/sync', require('./routes/sync'));
+app.use('/api/ai', require('./routes/ai'));
+app.use('/api/chat', require('./routes/chat'));
 
 app.use(notFound);
 app.use(errorHandler);

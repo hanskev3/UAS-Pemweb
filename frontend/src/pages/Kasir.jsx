@@ -8,6 +8,11 @@ import { Modal, Tombol } from '../components/ui.jsx';
 import ModalAngka from '../components/ModalAngka.jsx';
 import ModalBayar from '../components/ModalBayar.jsx';
 import { ModalStruk } from '../components/Struk.jsx';
+import {
+  ambilKatalogLokal,
+  simpanKatalogLokal,
+  tambahAntreanOffline,
+} from '../lib/offlineDb.js';
 
 const buatId = () =>
   globalThis.crypto?.randomUUID?.() || `k-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -31,14 +36,25 @@ export default function Kasir() {
   const [modal, setModal] = useState(null);
   const [struk, setStruk] = useState(null);
 
-  const muatKatalog = useCallback(
-    () =>
-      api
-        .get('/kasir/katalog')
-        .then(setKatalog)
-        .catch((e) => toast(e.message, 'galat')),
-    [toast],
-  );
+  const muatKatalog = useCallback(async () => {
+    try {
+      const res = await api.get('/kasir/katalog');
+      setKatalog(res);
+      simpanKatalogLokal(res).catch(() => {});
+    } catch (e) {
+      const lokal = await ambilKatalogLokal().catch(() => null);
+      if (lokal?.produk) {
+        setKatalog({
+          produk: lokal.produk || [],
+          kategori: lokal.kategori || [],
+          favorit: lokal.favorit || [],
+        });
+        toast('Mode offline: menampilkan katalog tersimpan di perangkat');
+      } else {
+        toast(e.message, 'galat');
+      }
+    }
+  }, [toast]);
   const muatParkir = useCallback(
     () =>
       api
@@ -193,7 +209,7 @@ export default function Kasir() {
   }
 
   async function selesaikan({ pembayaran, jatuhTempo }) {
-    const trx = await api.post('/transaksi', {
+    const payload = {
       clientId: clientId.current,
       pelangganId: pelanggan?.id ?? null,
       parkirId: parkirId ?? undefined,
@@ -201,12 +217,66 @@ export default function Kasir() {
       diskon: diskonTrx,
       pembayaran,
       jatuhTempo,
-    });
-    setModal(null);
-    setStruk(trx);
-    kosongkan();
-    muatKatalog(); // stok terbaru
-    muatParkir();
+    };
+
+    try {
+      if (!navigator.onLine) throw new TypeError('OFFLINE');
+      const trx = await api.post('/transaksi', payload);
+      setModal(null);
+      setStruk(trx);
+      kosongkan();
+      muatKatalog();
+      muatParkir();
+    } catch (err) {
+      // Hanya simpan offline jika benar-benar putus koneksi (bukan error validasi server)
+      const putusKoneksi = !navigator.onLine || err instanceof TypeError;
+      if (!putusKoneksi) throw err;
+
+      const waktu = new Date().toISOString();
+      await tambahAntreanOffline({
+        ...payload,
+        totalLokal: hit.total,
+        createdAtOffline: waktu,
+      });
+
+      // Kurangi stok di tampilan & cache lokal agar kasir tetap bisa berjualan
+      const qtyMap = new Map(keranjang.map((i) => [i.produkId, i.qty]));
+      const produkBaru = katalog.produk.map((p) =>
+        qtyMap.has(p.id) ? { ...p, stok: Math.max(0, p.stok - qtyMap.get(p.id)) } : p,
+      );
+      const katalogBaru = { ...katalog, produk: produkBaru };
+      setKatalog(katalogBaru);
+      simpanKatalogLokal(katalogBaru).catch(() => {});
+
+      const totalBayar = pembayaran.reduce((a, p) => a + p.jumlah, 0);
+      setModal(null);
+      setStruk({
+        noStruk: `OFFLINE-${clientId.current.slice(0, 8).toUpperCase()}`,
+        createdAt: waktu,
+        subtotal: hit.subtotal,
+        diskon: hit.diskon,
+        serviceCharge: hit.serviceCharge,
+        pajak: hit.pajak,
+        total: hit.total,
+        dibayar: totalBayar,
+        kembalian: Math.max(0, totalBayar - hit.total),
+        hutang: 0,
+        metode: pembayaran.length > 1 ? 'SPLIT' : pembayaran[0]?.metode || 'TUNAI',
+        status: 'SELESAI',
+        pelanggan,
+        item: keranjang.map((i, idx) => ({
+          id: idx + 1,
+          nama: i.nama,
+          harga: i.harga,
+          qty: i.qty,
+          diskon: i.diskon,
+          subtotal: i.harga * i.qty - i.diskon,
+        })),
+        pembayaran,
+      });
+      toast('Transaksi disimpan offline & akan disinkronkan saat online');
+      kosongkan();
+    }
   }
 
   const kategoriChip = [
